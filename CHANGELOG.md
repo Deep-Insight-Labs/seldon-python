@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Preserve operation identity across preparation
+
+- Repeated source import now resumes the associated Function instead of creating
+  another one. Check authoritative workspace/draft revision before updates and
+  preserve saved run references when source is unchanged.
+- Reject installation switches before authentication or HTTP, including direct
+  cancellation requests. Canonicalize equivalent origin spellings; noncanonical
+  saved login profiles may require reauthentication.
+- Keep different operations in separate associations unless a Function is selected
+  explicitly. Unknown create outcomes still require explicit reconciliation.
+- Distinguish a reference-serving Function selection from a source-file binding;
+  first import after that selection requires explicit binding or a new association.
+- Add CLI request-boundary regressions and fresh installed-wheel process checks.
+
 ## 0.1.0.dev1 — Complete SDK evidence and runtime contracts (2026-11-25)
 
 - Fix pre-run evidence import failing for SDK-owned Functions: use the server

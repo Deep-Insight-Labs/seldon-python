@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 import httpx
 
-from .auth import Login
+from .auth import Login, base_url
 from .errors import SeldonAuthError, SeldonContractError, SeldonError, SeldonSpendError
 from .files import Association, digest, read_json, resolve_function, safe_code, validate_source
 
@@ -26,9 +26,16 @@ class Management:
         http: httpx.Client | None = None,
     ) -> None:
         self.login = login
-        self.origin = login.origin
+        self.origin = base_url(login.origin)
         self.http = http or login.http
         self.association = Association(association)
+
+    def _associated_state(self) -> dict[str, Any]:
+        state = self.association.read()
+        origin = state.get("base_url")
+        if origin is not None and base_url(origin) != self.origin:
+            raise SeldonAuthError("association_host_mismatch")
+        return state
 
     def request(
         self,
@@ -38,6 +45,8 @@ class Management:
         *,
         params: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
+        # Check before refreshing credentials or sending even a read request.
+        self._associated_state()
         try:
             response = self.http.request(
                 method,
@@ -78,8 +87,6 @@ class Management:
         detail = self.request("GET", FUNCTIONS + "/" + function, params=params)
         state = self.association.read()
         if state.get("function_id") == function:
-            if state.get("base_url") not in (None, self.origin):
-                raise SeldonAuthError("association_host_mismatch")
             if state.get("workspace_id") not in (None, str(detail.get("workspace_id"))):
                 raise SeldonAuthError("association_workspace_mismatch")
         return detail
@@ -107,6 +114,22 @@ class Management:
                 "status": "validated_offline",
                 "next_action": "dashboard_import_or_login",
             }
+        state = self._associated_state()
+        if state.get("pending_create") and not function:
+            raise SeldonContractError("uncertain_create_reconcile_function_list")
+        resume = function is None and bool(state.get("function_id"))
+        if resume:
+            # Other commands select a Function without binding a local source.
+            # Import must not guess whether the new file replaces that operation.
+            if not state.get("source_file") and not state.get("source_digest"):
+                raise SeldonContractError("association_source_unbound")
+            if not all(
+                state.get(key) for key in ("base_url", "workspace_id", "source_file", "revision")
+            ):
+                raise SeldonContractError("association_identity_incomplete")
+            if Path(state["source_file"]).resolve() != Path(path).resolve():
+                raise SeldonContractError("association_source_mismatch")
+            function = str(state["function_id"])
         try:
             self.login.access_token()
         except SeldonAuthError as exc:
@@ -117,12 +140,12 @@ class Management:
                     "next_action": "dashboard_import_or_login",
                 }
             raise
-        if state.get("pending_create") and not function:
-            raise SeldonContractError("uncertain_create_reconcile_function_list")
         body = {"name": name, "source": source}
         if function:
             function = resolve_function(function)
             detail = self.detail(function)
+            if resume and state["revision"] != detail["revision"]:
+                raise SeldonContractError("association_revision_changed")
             if state.get("function_id") == function and state.get("source_digest") == source_digest:
                 if state.get("revision") == detail.get("revision"):
                     return {

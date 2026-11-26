@@ -21,6 +21,13 @@ Use `seldon login` for management; inference keys cannot manage Functions.
 Run `seldon import --source source.json`, retaining the returned Function identity in the local
 association. If creation has an unknown outcome, inspect `seldon status` and reconcile the
 actual Function before retrying with `--function`; never infer identity from prompt/model.
+Repeated import of the same source resumes its saved Function. If its server revision
+changed, inspect authoritative state before explicitly reconciling with `--function`.
+Use a separate `--association` path for another operation or installation. An origin
+switch must not reuse the old association or send its evidence to the new destination.
+If `association_source_unbound` follows reference serving or another management
+selection, explicitly bind the source with `--function` only when it is the same
+operation; use a new association path for a different operation.
 Run `seldon examples import <function> --file examples.jsonl --replace` only after showing the
 replacement scope. Missing expected-output provenance is unspecified, not human labelled.
 Choose comparison first when the scoped readiness is unknown or insufficient. For an explicitly

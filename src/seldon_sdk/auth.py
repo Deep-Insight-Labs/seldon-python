@@ -35,7 +35,7 @@ def base_url(value: str) -> str:
         or parsed.path not in ("", "/")
     ):
         raise SeldonConfigError("https_origin_required")
-    return value.rstrip("/")
+    return str(httpx.URL(value).copy_with(path=""))
 
 
 class CredentialStore(Protocol):
