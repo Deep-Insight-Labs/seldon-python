@@ -64,3 +64,41 @@ with stub(classify,returns={'label':'sample'}):
     subprocess.run([str(python), "-I", "-c", script], cwd=root, env=clean, check=True)
     console = environment / ("Scripts/seldon.exe" if os.name == "nt" else "bin/seldon")
     subprocess.run([str(console), "--version"], cwd=root, env=clean, check=True)
+    # Fresh installed CLI processes share only the on-disk operation association.
+    # The supported Login/http seam replaces issuance and the server, not CLI logic.
+    resume_script = """import json,sys,httpx
+from seldon_sdk.cli import main
+events=[]
+class Session:
+    origin=sys.argv[1]
+    def access_token(self):
+        events.append('token')
+        return 'synthetic-session'
+    def handle(self,request):
+        events.append(request.method)
+        return httpx.Response(200,json={
+            'id':'11111111-1111-4111-8111-111111111111',
+            'workspace_id':'22222222-2222-4222-8222-222222222222','revision':1})
+    def __init__(self):
+        self.http=httpx.Client(transport=httpx.MockTransport(self.handle))
+code=main(['--association','operation.json','import','--source','source.json'],login=Session())
+print(json.dumps({'code':code,'events':events}))
+"""
+    for origin, expected_code, expected_requests in (
+        ("https://first.test", 0, ["POST"]),
+        ("https://first.test", 0, ["GET"]),
+        ("https://second.test", 2, []),
+    ):
+        result = subprocess.run(
+            [str(python), "-I", "-c", resume_script, origin],
+            cwd=root,
+            env=clean,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        evidence = json.loads(result.stdout.splitlines()[-1])
+        assert evidence["code"] == expected_code, result.stderr
+        assert [event for event in evidence["events"] if event != "token"] == expected_requests
+        if expected_code:
+            assert evidence["events"] == [], "origin switch accessed old authentication state"

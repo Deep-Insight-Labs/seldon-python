@@ -1,5 +1,72 @@
 # Functions adoption SDK implementation work log
 
+## 2026-11-27 — Resume the selected operation at its bound installation
+
+User authorized implementation of the operation-first adoption and Community
+plans. Started from clean local `main` at `9f02fe875967a89609c6676167224e63097a4f1b`
+on `feature/community-self-hosting-adoption`. This slice addresses O1.3/O4.2;
+it does not complete their entire cross-application and customer-origin matrix.
+
+Root cause: source import only reused a Function when `--function` was repeated.
+Without it, a successful saved association was overwritten by a new creation;
+an installation switch could upload source before any association-origin check.
+Some management mutations, including cancellation, did not read Function detail
+and therefore skipped its late origin check entirely.
+
+Repeated import now uses the saved Function only for the same source file and
+installation, after reading its authoritative workspace and draft revision.
+Unchanged preparation preserves saved run/evidence identities. Remote revision
+drift requires explicit Function reconciliation; different source files require
+a separate association or explicit Function selection. Pending unknown creates
+still refuse implicit retry, even when an older Function id remains in state.
+Every management HTTP request checks the association origin before reading a
+token or making a request. Offline destination previews remain available.
+Equivalent origin spellings normalize host case, default port and trailing slash;
+old noncanonical login profiles may need reauthentication, without migrating
+credentials across profile keys. Skill and README describe recovery choices.
+
+Evidence on Python 3.12.13:
+
+- Initial red: `pytest tests/test_association_resume.py -q` — 8 failed, 1 passed.
+  Two additional regressions exposed equivalent-origin and pending-create paths
+  before their fixes.
+- Green: `.venv/bin/python -m pytest -q` — 126 passed, two existing expected
+  contract-drift warnings. Tests use the supported Login/httpx transport seam,
+  actual CLI parsing and on-disk associations; no provider calls or real login.
+- `.venv/bin/python -m ruff check .`, `ruff format --check .` and strict mypy
+  over `src/seldon_sdk scripts/typecheck_example.py` passed.
+- Built sdist/wheel outside the checkout and ran `scripts/verify_wheel.py` in a
+  fresh isolated install/unrelated working directory. Separate installed CLI
+  processes proved initial POST, repeat GET-only preparation and a refused origin
+  switch with zero token reads/HTTP. Console, offline import and typed smoke also
+  passed. The HTTP provider/session is replaced at the supported seam; this is
+  artifact evidence, not real management-server lifecycle or OIDC qualification.
+
+No package version bump, registry publication, cloud deployment, paid model call
+or customer traffic change. Existing released `0.1.0.dev1` is unchanged; the local
+artifact is an unreleased build for verification. Full application/browser and
+Community identity/local-budget acceptance remain with the owning plans.
+
+Integration follow-up: the platform's actual installed-CLI lifecycle exposed a
+valid association producer missed by the initial fixtures. `serve-reference`
+selects a Function/run without a source-file binding. The test then imported a
+different comparison Function using the same association. Preserve the refusal
+to guess whether that source replaces the selected Function, but report
+`association_source_unbound` with explicit `--function`/new-association recovery
+instead of incorrectly classifying the producer's state as incomplete. A regression
+now calls actual `Management.serve_reference`, proves implicit import leaves its
+selection untouched, and imports/reuses the second operation in a separate file.
+The platform harness now explicitly separates its reference and comparison
+associations; that change also works with the published SDK and does not require
+new behavior from the pinned release. Full SDK verification is now **127 passed**;
+Ruff and strict mypy pass. Final platform rehearsal passed both template and typed
+installed-CLI journeys (33.40s): real HTTP management routes, migrated PostgreSQL,
+Redis, worker routines, reports, publication/activation/invocation and deletion.
+The existing development service-JWT seam replaces IdP issuance; provider fixtures
+replace external models. It is not customer-login or separate worker-image acceptance.
+Candidate wheel SHA-256:
+`2ff45baeeb3abb2816543ccc35a4b49f7841d581361108280a3679475a735358`.
+
 ## 2026-11-19 — separate local repository
 
 Created this Apache-2.0 local repository on `feat/functions-adoption` as the shared

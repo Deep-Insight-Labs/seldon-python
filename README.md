@@ -72,6 +72,27 @@ then reconcile by explicitly supplying `import --function FUNCTION_UUID`. Source
 or imported evidence edits invalidate a saved recommendation. Historical reports
 use the saved or explicitly selected run, not whichever run is newest.
 
+Repeating `import --source operation.json` resumes the same Function from that
+association. It checks the current workspace and draft revision before uploading;
+unchanged content leaves the saved run/evidence references intact. If the server
+revision changed, inspect the current Function before explicitly reconciling with
+`import --function FUNCTION_UUID --source operation.json`. A different source file
+requires a separate `--association` path unless you explicitly select the existing
+Function with `--function`.
+
+Commands such as `serve-reference` can select a Function without binding a local
+source file. A later implicit import reports `association_source_unbound`: use
+`--function` if the source belongs to that selected Function, or a new
+`--association` path for a separate operation. This preserves the first operation's
+selection instead of guessing whether to replace it.
+
+An association is bound to its installation origin. Changing `--base-url` rejects
+remote commands before credential access or network calls; use a new association
+and the new installation's login to establish a separate operation. Offline import
+can still preview another destination. Origins normalize hostname case, the default
+port and trailing slash. Profiles previously saved under a noncanonical spelling
+may require login again; credentials are not copied between profile keys.
+
 ## Evaluation evidence
 
 `examples import` validates every row before submission and requires `--replace`.
