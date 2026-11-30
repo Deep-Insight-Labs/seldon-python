@@ -369,3 +369,11 @@ registration or probe, inspect model status before starting another operation.
 
 These private-installation client changes are built as `0.1.0.dev2`; this source
 branch does not publish a new SDK package or release the Enterprise platform.
+
+Use `seldon invoke FUNCTION --revision REVISION --input inputs.json` to invoke an
+explicit immutable revision through installation management authorization.
+`--original` chooses its original workflow. The command prints its invocation ID
+to stderr before sending; after an unknown outcome, repeat the same inputs with
+`--command-id ID` to retrieve that invocation safely. A new command ID starts a
+new bounded execution. Inference applications continue to use their separate API
+keys against the customer gateway.

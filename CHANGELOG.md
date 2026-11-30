@@ -11,6 +11,7 @@
   a separate installation operation.
 - Preserve hosted login and management operation identities. This source change
   has not been included in a published SDK release.
+- Add explicit immutable-revision invocation with resumable command IDs.
 - Add installation model list/register/test/enable/disable/revoke commands. Keep
   model keys in environment input and model metadata in JSON; registration and
   probes never enable models automatically.

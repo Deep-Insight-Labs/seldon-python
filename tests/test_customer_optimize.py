@@ -86,3 +86,26 @@ def test_hosted_still_requires_cap_and_customer_json_cannot_carry_credentials(tm
     output = capsys.readouterr().err
     assert "customer_config_invalid" in output
     assert "secret-must-not-leak" not in output
+
+
+def test_invoke_uses_explicit_immutable_revision_and_saved_inputs(tmp_path, capsys):
+    function, revision = str(uuid4()), str(uuid4())
+    inputs = tmp_path / "inputs.json"
+    inputs.write_text(json.dumps({"text": "private input"}))
+
+    def handler(request):
+        assert request.method == "POST"
+        assert request.url.path == f"/v1/seldon/functions/{function}/try"
+        body = json.loads(request.content)
+        assert body["revision_id"] == revision and body["inputs"] == {"text": "private input"}
+        assert body["execution_target"] == "replacement" and body["command_id"]
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    assert (
+        main(
+            ["invoke", function, "--revision", revision, "--input", str(inputs)],
+            login=Session(handler),
+        )
+        == 0
+    )
+    assert "ok" in capsys.readouterr().out
