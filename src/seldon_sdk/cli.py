@@ -9,6 +9,7 @@ import os
 import sys
 from collections.abc import Callable, Sequence
 from typing import Any
+from uuid import UUID, uuid4
 
 import httpx
 
@@ -80,6 +81,12 @@ def parser() -> argparse.ArgumentParser:
     optimize.add_argument("--new-run", action="store_true")
     optimize.add_argument("--source-run")
     optimize.add_argument("--timeout", type=float, default=600)
+    invoke = commands.add_parser("invoke", help="Invoke one immutable Function revision")
+    invoke.add_argument("function")
+    invoke.add_argument("--revision", required=True)
+    invoke.add_argument("--input", required=True, help="Inputs JSON file")
+    invoke.add_argument("--command-id", type=UUID)
+    invoke.add_argument("--original", action="store_true")
     cancel = commands.add_parser("cancel")
     cancel.add_argument("function")
     cancel.add_argument("--run", required=True)
@@ -335,6 +342,21 @@ def main(
             emit(api.status(args.function))
         elif args.command == "report":
             emit(api.report(args.function, run_id=args.run))
+        elif args.command == "invoke":
+            command_id = str(args.command_id or uuid4())
+            print("Invocation command: " + command_id, file=sys.stderr)
+            emit(
+                api.request(
+                    "POST",
+                    "/v1/seldon/functions/" + resolve_function(args.function) + "/try",
+                    {
+                        "command_id": command_id,
+                        "revision_id": str(UUID(args.revision)),
+                        "inputs": read_json(args.input),
+                        "execution_target": "original" if args.original else "replacement",
+                    },
+                )
+            )
         elif args.command == "cancel":
             emit(api.cancel(args.function, args.run))
         elif args.command == "optimize":
