@@ -13,14 +13,76 @@ import httpx
 from .auth import Login, base_url
 from .errors import SeldonAuthError, SeldonContractError, SeldonError, SeldonSpendError
 from .files import Association, digest, read_json, resolve_function, safe_code, validate_source
+from .installation_auth import InstallationLogin
 
 FUNCTIONS = "/v1/seldon/functions"
+
+
+def _validate_customer_config(value: dict[str, Any]) -> None:
+    """Reject credential/config mix-ups locally; the server owns semantic validation."""
+    try:
+        if not isinstance(value, dict) or set(value) - {
+            "version",
+            "bindings",
+            "roles",
+            "limits",
+            "serving_limits",
+            "dataset",
+        }:
+            raise ValueError
+        bindings = value["bindings"]
+        if not isinstance(bindings, dict) or not bindings:
+            raise ValueError
+        for label, revision in bindings.items():
+            if not isinstance(label, str) or not label or len(label) > 256:
+                raise ValueError
+            UUID(revision)
+        roles = value["roles"]
+        if not isinstance(roles, dict) or set(roles) - {
+            "candidates",
+            "generation",
+            "construction",
+            "reflection",
+            "judge",
+            "evaluator",
+        }:
+            raise ValueError
+        candidates = roles["candidates"]
+        if not isinstance(candidates, list) or not candidates:
+            raise ValueError
+        selected = candidates + [
+            role for key, role in roles.items() if key != "candidates" and role is not None
+        ]
+        if any(not isinstance(role, str) or role not in bindings for role in selected):
+            raise ValueError
+        for name in ("limits", "serving_limits"):
+            limits = value[name]
+            if not isinstance(limits, dict) or set(limits) - {
+                "max_calls",
+                "max_output_tokens",
+                "max_seconds",
+                "max_concurrency",
+                "max_cost_usd",
+            }:
+                raise ValueError
+            for field in ("max_calls", "max_output_tokens", "max_concurrency"):
+                if type(limits[field]) is not int or limits[field] <= 0:
+                    raise ValueError
+            seconds = float(limits["max_seconds"])
+            if not math.isfinite(seconds) or seconds <= 0:
+                raise ValueError
+            if limits.get("max_cost_usd") is not None:
+                cost = Decimal(str(limits["max_cost_usd"]))
+                if not cost.is_finite() or cost <= 0:
+                    raise ValueError
+    except (KeyError, TypeError, ValueError, AttributeError, InvalidOperation):
+        raise SeldonContractError("customer_config_invalid") from None
 
 
 class Management:
     def __init__(
         self,
-        login: Login,
+        login: Login | InstallationLogin,
         *,
         association: str | Path = ".seldon/operation.json",
         http: httpx.Client | None = None,
@@ -44,6 +106,7 @@ class Management:
         body: dict[str, Any] | None = None,
         *,
         params: dict[str, Any] | None = None,
+        collection: bool = False,
     ) -> dict[str, Any]:
         # Check before refreshing credentials or sending even a read request.
         self._associated_state()
@@ -77,6 +140,10 @@ class Management:
                 else SeldonError
             )
             raise error(code, status=response.status_code)
+        if collection:
+            if not isinstance(data, list) or any(not isinstance(item, dict) for item in data):
+                raise SeldonError("invalid_service_response")
+            return {"items": data}
         if not isinstance(data, dict):
             raise SeldonError("invalid_service_response")
         return data
@@ -295,7 +362,8 @@ class Management:
         self,
         function: str,
         *,
-        cap: str | float | Decimal,
+        cap: str | float | Decimal | None = None,
+        customer: dict[str, Any] | None = None,
         objective: str = "cost",
         max_p95_ms: float | None = None,
         authorize: bool = False,
@@ -307,12 +375,20 @@ class Management:
         clock: Callable[[], float] = time.monotonic,
     ) -> tuple[dict[str, Any], int]:
         function = resolve_function(function)
-        try:
-            budget = Decimal(str(cap))
-            if not budget.is_finite() or not 0 < budget <= 100:
-                raise ValueError
-        except (InvalidOperation, ValueError):
-            raise SeldonContractError("invalid_cap") from None
+        customer_digest = None
+        if customer is not None:
+            _validate_customer_config(customer)
+            customer_digest = digest(customer)
+            if cap is not None:
+                raise SeldonContractError("customer_cap_belongs_in_resource_limits")
+        budget = None
+        if customer is None:
+            try:
+                budget = Decimal(str(cap))
+                if not budget.is_finite() or not 0 < budget <= 100:
+                    raise ValueError
+            except (InvalidOperation, ValueError):
+                raise SeldonContractError("invalid_cap") from None
         if not math.isfinite(timeout) or timeout < 0:
             raise SeldonContractError("invalid_timeout")
         detail = self.detail(function)
@@ -325,13 +401,34 @@ class Management:
             raise SeldonContractError("associated_run_unavailable")
         summary = {
             "function_id": function,
-            "authorized_cap_usd": str(budget),
+            "authorized_cap_usd": str(budget) if budget is not None else None,
+            **(
+                {
+                    "authorized_resources": {
+                        key: customer[key]
+                        for key in ("bindings", "roles", "limits", "serving_limits")
+                    }
+                }
+                if customer is not None
+                else {}
+            ),
             "run_id": run_id,
             "quote": run.get("quote") if run else None,
         }
         if not authorize:
             return {**summary, "status": "confirmation_required"}, 3
-        if run and Decimal(str(run["cap"])) != budget:
+        same_function = state.get("function_id") == function
+        if (
+            not new_run
+            and same_function
+            and (run or state.get("command_id"))
+            and (customer is not None or state.get("customer_config_digest") is not None)
+            and state.get("customer_config_digest") != customer_digest
+        ):
+            raise SeldonSpendError("customer_limits_changed_requires_new_run")
+        if run and customer is not None and not run.get("customer"):
+            raise SeldonSpendError("customer_limits_changed_requires_new_run")
+        if run and customer is None and Decimal(str(run["cap"])) != budget:
             raise SeldonSpendError("run_cap_changed_requires_new_run")
         if run is None:
             command = (
@@ -346,7 +443,8 @@ class Management:
                 workspace_id=str(detail["workspace_id"]),
                 base_url=self.origin,
                 command_id=command,
-                cap_usd=str(budget),
+                cap_usd=str(budget) if budget is not None else None,
+                customer_config_digest=customer_digest,
                 run_id=None,
             )
             policy: dict[str, Any] = {"objective": objective}
@@ -360,7 +458,8 @@ class Management:
                 {
                     "command_id": command,
                     "expected_revision": detail["revision"],
-                    "cap_usd": str(budget),
+                    **({"cap_usd": str(budget)} if budget is not None else {}),
+                    **({"customer": customer} if customer is not None else {}),
                     "policy": policy,
                     **({"source_run_id": str(UUID(source_run))} if source_run else {}),
                 },
@@ -395,6 +494,7 @@ class Management:
                 "spent": run.get("spent"),
                 "held": run.get("held"),
                 "cap": run.get("cap"),
+                **({"resource_usage": run.get("resource_usage")} if customer is not None else {}),
                 "optimize_submitted": submitted,
             }
             if (

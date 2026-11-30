@@ -56,7 +56,7 @@ revision. Neither is a side effect of optimization. They retain server owner/adm
 warning and eligibility checks. Test the consuming application against a published
 revision before changing its production alias. These commands do not deploy code.
 
-Management uses a WorkOS user session only. Configure the approved public-client
+Hosted management uses a WorkOS user session. Configure the approved public-client
 identifier as `SELDON_WORKOS_CLIENT_ID`; `SELDON_API_KEY` never grants management
 access. `--base-url` selects an HTTPS origin (HTTP localhost is allowed for tests).
 Credentials are bound to origin and profile. Refresh tokens live in the secure
@@ -64,6 +64,80 @@ keychain; access tokens remain in memory. `logout` clears local credentials and
 opens the provider session-logout URL; its output distinguishes pending browser
 confirmation from confirmed local deletion. `logout --all-profiles` clears recorded
 profiles. No client secret is needed.
+
+### Private installation authentication
+
+The source checkout also supports the private platform's single-operator
+installation tokens. This is separate from the public compiler's local model
+credentials, and is not included in the published `0.1.0.dev1` package above.
+Select the customer origin and authentication mode explicitly:
+
+```sh
+export SELDON_BASE_URL=https://seldon-api.customer.example
+export SELDON_AUTH_MODE=installation
+# Supply SELDON_INSTALLATION_TOKEN through the operator's secret mechanism.
+seldon login
+seldon whoami
+seldon import --source operation.json
+seldon logout
+```
+
+Alternatively, supply `--installation-token-file /protected/installation.key`
+before the command. On POSIX systems this must be a regular file owned by the
+current user, with no group/other permissions (for example `chmod 600`); symlinks
+are refused. Platforms without these file-permission checks use environment input
+or the secure keychain. Do not supply both a token file and an environment token.
+`--installation-token-env NAME` selects a different environment variable without
+putting its secret value in command-line arguments.
+
+Successful login can store the opaque token in the existing secure keychain,
+scoped by authentication mode, origin and profile. The default hosted origin is
+refused in installation mode. Each management access validates the token against
+the installation; no WorkOS requests, JWT claim inference, plaintext credential
+files or automatic hosted fallback are involved. Serving API keys cannot log in.
+`logout` deletes the selected keychain entry; `logout --all-profiles` deletes the
+recorded installation entries. It does not revoke the operator token remotely or
+remove an environment variable/mounted file supplied by the caller: unset/remove
+that source separately. The installation administrator owns token revocation.
+
+For a customer-funded Function run, `--customer-config customer-run.json` supplies
+model bindings, explicit compiler roles, compile resource limits and separate
+serving limits. It contains revision identifiers and limits, **not provider keys
+or endpoint URLs**. Register and test the endpoints in the installation's Providers
+page first. Bind each model label used by your Function to its enabled immutable
+offering revision. For example:
+
+```json
+{
+  "bindings": {"original": "11111111-1111-4111-8111-111111111111"},
+  "roles": {
+    "candidates": ["original"],
+    "generation": "original",
+    "construction": "original",
+    "judge": "original",
+    "evaluator": "original"
+  },
+  "limits": {"max_calls": 1000, "max_output_tokens": 1000000, "max_seconds": 600, "max_concurrency": 4},
+  "serving_limits": {"max_calls": 10, "max_output_tokens": 10000, "max_seconds": 30, "max_concurrency": 1}
+}
+```
+
+Replace the example UUID with the server's real offering revision. Choose limits
+appropriate for the workload; admission can refuse an insufficient budget before
+dispatch. Use `max_cost_usd` inside the resource limits only when every invoked
+model has known prices. Omitted prices remain unknown, never zero.
+
+```sh
+seldon optimize FUNCTION_UUID --customer-config customer-run.json --objective quality --yes --wait
+```
+
+The server retains the prepare/quote/optimize lifecycle. `--yes` explicitly
+authorizes this resource contract; the SDK preserves the run identity across
+retries and refuses changed limits without `--new-run`. Do not combine customer
+configuration with the hosted `--cap` option. Hosted optimization still requires
+`--cap`. Python callers can use `Management.request` with `InstallationLogin` for
+the installation's typed custom-model API; the server owns model verification,
+enablement and revocation.
 
 `.seldon/operation.json` is a non-secret local association. It stores identifiers,
 digests and local paths, never prompts, examples or credentials. Gitignore it. A
@@ -282,3 +356,16 @@ is recorded. These external checks have not been established by local unit tests
 No registry token belongs in this repository: publication uses GitHub OIDC.
 `pip install 'seldon-sdk[local]'` additionally requires a separately published
 `seldon-runtime>=0.1.1.dev0`; the base SDK has no runtime dependency.
+
+Installation model administration also supports `seldon models list`,
+`models register --config model.json`, `models test REVISION --wait`, and
+`models enable REVISION` / `models disable REVISION`. Supply model metadata
+(endpoint, upstream model, capabilities and limits) in the config file. Supply
+`SELDON_MODEL_API_KEY` through the environment or choose `--api-key-env NAME`;
+inline keys in JSON and command-line key values are rejected. Mounted secret
+references remain metadata-only. Registration and testing leave the revision
+disabled. Use `models revoke REVISION --yes` to revoke explicitly. After a timed-out
+registration or probe, inspect model status before starting another operation.
+
+These private-installation client changes are built as `0.1.0.dev2`; this source
+branch does not publish a new SDK package or release the Enterprise platform.

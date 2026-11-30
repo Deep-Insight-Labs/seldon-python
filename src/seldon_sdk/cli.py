@@ -16,6 +16,7 @@ from . import __version__
 from .auth import DEFAULT_BASE_URL, Login, base_url
 from .errors import SeldonError
 from .files import Association, atomic_json, digest, read_json, resolve_function, validate_source
+from .installation_auth import InstallationLogin
 from .management import Management
 
 
@@ -24,8 +25,30 @@ def parser() -> argparse.ArgumentParser:
     root.add_argument("--version", action="version", version=__version__)
     root.add_argument("--base-url", default=os.environ.get("SELDON_BASE_URL", DEFAULT_BASE_URL))
     root.add_argument("--profile", default="default")
+    root.add_argument(
+        "--auth-mode",
+        choices=("hosted", "installation"),
+        default=os.environ.get("SELDON_AUTH_MODE", "hosted"),
+    )
+    root.add_argument("--installation-token-env", default="SELDON_INSTALLATION_TOKEN")
+    root.add_argument(
+        "--installation-token-file", default=os.environ.get("SELDON_INSTALLATION_TOKEN_FILE")
+    )
     root.add_argument("--association", default=".seldon/operation.json")
     commands = root.add_subparsers(dest="command", required=True)
+    models = commands.add_parser("models", help="Manage installation-owned model revisions")
+    model_commands = models.add_subparsers(dest="model_command", required=True)
+    model_commands.add_parser("list")
+    register = model_commands.add_parser("register")
+    register.add_argument("--config", required=True, help="Model metadata JSON; no inline key")
+    register.add_argument("--api-key-env", default="SELDON_MODEL_API_KEY")
+    for action in ("test", "enable", "disable", "revoke"):
+        model_action = model_commands.add_parser(action)
+        model_action.add_argument("model", help="Immutable offering revision UUID")
+        if action == "test":
+            model_action.add_argument("--wait", action="store_true")
+        if action == "revoke":
+            model_action.add_argument("--yes", action="store_true")
     source = commands.add_parser(
         "import", help="Validate an explicit source file; import with a login"
     )
@@ -46,7 +69,10 @@ def parser() -> argparse.ArgumentParser:
     report.add_argument("--json", action="store_true")
     optimize = commands.add_parser("optimize")
     optimize.add_argument("function")
-    optimize.add_argument("--cap", required=True)
+    optimize.add_argument("--cap")
+    optimize.add_argument(
+        "--customer-config", help="Private installation model bindings and resource limits JSON"
+    )
     optimize.add_argument("--objective", choices=("cost", "latency", "quality"), default="cost")
     optimize.add_argument("--max-p95-ms", type=float)
     optimize.add_argument("--yes", action="store_true")
@@ -182,10 +208,23 @@ def _local(args: argparse.Namespace) -> Any:
     return asyncio.run(execute())
 
 
+def _login(args: argparse.Namespace) -> Login | InstallationLogin:
+    if args.auth_mode == "installation":
+        return InstallationLogin(
+            args.base_url,
+            profile=args.profile,
+            token_env=args.installation_token_env,
+            token_file=args.installation_token_file,
+        )
+    if args.installation_token_file or args.installation_token_env != "SELDON_INSTALLATION_TOKEN":
+        raise SeldonError("installation_auth_mode_required")
+    return Login(args.base_url, profile=args.profile)
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
-    login: Login | None = None,
+    login: Login | InstallationLogin | None = None,
     interactive: bool | None = None,
     confirm: Callable[[dict[str, Any]], bool] | None = None,
 ) -> int:
@@ -215,8 +254,13 @@ def main(
 
             session = None if args.offline else login
             if session is None and not args.offline:
-                candidate = Login(args.base_url, profile=args.profile)
-                if candidate.store.get(candidate.key):
+                candidate = _login(args)
+                has_credentials = (
+                    candidate.has_credentials()
+                    if isinstance(candidate, InstallationLogin)
+                    else bool(candidate.store.get(candidate.key))
+                )
+                if has_credentials:
                     session = candidate
             api = Management(session, association=args.association) if session else None
             result, code = check_modules(args.modules, api=api, allow_pending=args.allow_pending)
@@ -227,7 +271,7 @@ def main(
 
             if not args.template_file or not args.syntax:
                 raise SeldonError("template_file_and_syntax_required")
-            session = login or Login(args.base_url, profile=args.profile)
+            session = login or _login(args)
             result, code = check_template(
                 Management(session), args.function, args.template_file, args.syntax
             )
@@ -263,9 +307,13 @@ def main(
                 }
             )
             return 0
-        session = login or Login(args.base_url, profile=args.profile)
+        session = login or _login(args)
         api = Management(session, association=args.association)
-        if args.command == "import":
+        if args.command == "models":
+            from .custom_models import execute
+
+            emit(execute(api, args))
+        elif args.command == "import":
             emit(
                 api.import_source(
                     args.source, function=args.function, name=args.name, offline=args.offline
@@ -300,6 +348,7 @@ def main(
                 timeout=args.timeout,
                 new_run=args.new_run,
                 source_run=args.source_run,
+                customer=read_json(args.customer_config) if args.customer_config else None,
             )
             emit(result)
             return code
