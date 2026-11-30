@@ -352,6 +352,7 @@ class Association:
             "pending_create",
             "command_id",
             "cap_usd",
+            "customer_config_digest",
             "base_url",
             "evidence_digest",
             "evidence_file",
