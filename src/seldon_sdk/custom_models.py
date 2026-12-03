@@ -1,18 +1,21 @@
-"""Installation model administration; credentials enter through the environment only."""
+"""Installation model administration with environment keys or mounted references."""
 
 from __future__ import annotations
 
 import os
 import re
 import time
+from argparse import Namespace
+from typing import Any
 
 from .errors import SeldonConfigError, SeldonError
 from .files import read_json, resolve_function
+from .management import Management
 
 PATH = "/v1/seldon/byok/custom-models"
 
 
-def execute(api, args):
+def execute(api: Management, args: Namespace) -> Any:
     action = args.model_command
     if action == "list":
         return api.request("GET", PATH, collection=True)
@@ -27,12 +30,12 @@ def execute(api, args):
             "context_length",
             "max_output_tokens",
             "prices",
-            "secret_ref",
+            "mounted_secret",
         }
         if not isinstance(config, dict) or set(config) - allowed:
             raise SeldonConfigError("model_config_invalid")
         body = dict(config)
-        if body.get("auth_kind") != "none" and not body.get("secret_ref"):
+        if body.get("auth_kind") != "none" and not body.get("mounted_secret"):
             if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", args.api_key_env):
                 raise SeldonConfigError("model_key_environment_invalid")
             key = os.environ.get(args.api_key_env)

@@ -15,6 +15,9 @@
 - Add installation model list/register/test/enable/disable/revoke commands. Keep
   model keys in environment input and model metadata in JSON; registration and
   probes never enable models automatically.
+- Fix mounted-credential registration: send the server's `mounted_secret` field
+  without reading an environment key. The earlier `secret_ref` spelling was
+  rejected by the server and is now rejected locally before any request.
 - Add `optimize --customer-config` for immutable model references and explicit
   compile/serving resource limits. Keep prepare/quote authorization, require
   `--yes`, preserve the input contract digest on replay and refuse changed limits

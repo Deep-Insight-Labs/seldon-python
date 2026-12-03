@@ -362,8 +362,11 @@ Installation model administration also supports `seldon models list`,
 `models enable REVISION` / `models disable REVISION`. Supply model metadata
 (endpoint, upstream model, capabilities and limits) in the config file. Supply
 `SELDON_MODEL_API_KEY` through the environment or choose `--api-key-env NAME`;
-inline keys in JSON and command-line key values are rejected. Mounted secret
-references remain metadata-only. Registration and testing leave the revision
+inline keys in JSON and command-line key values are rejected. To use an existing
+operator-mounted credential, include
+`"mounted_secret": {"name": "model_key", "version": "v1"}` in the model config;
+the CLI forwards only that reference and does not read an environment key.
+`secret_ref` is not a supported field. Registration and testing leave the revision
 disabled. Use `models revoke REVISION --yes` to revoke explicitly. After a timed-out
 registration or probe, inspect model status before starting another operation.
 
