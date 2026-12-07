@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0.dev2 (unreleased) — Authenticate against a private installation
+## 0.1.0.dev2 — Authenticate against a private installation (2026-12-07)
 
 - Add explicit installation authentication alongside hosted WorkOS login. Read
   operator tokens from the environment, an owner-only POSIX key file, or the
@@ -9,8 +9,7 @@
   refuse serving keys and credential redirects, and keep dependency failures
   opaque. Logout clears local keychain entries; administrator revocation remains
   a separate installation operation.
-- Preserve hosted login and management operation identities. This source change
-  has not been included in a published SDK release.
+- Preserve hosted login and management operation identities.
 - Add explicit immutable-revision invocation with resumable command IDs.
 - Add installation model list/register/test/enable/disable/revoke commands. Keep
   model keys in environment input and model metadata in JSON; registration and
@@ -22,8 +21,10 @@
   compile/serving resource limits. Keep prepare/quote authorization, require
   `--yes`, preserve the input contract digest on replay and refuse changed limits
   without a new run. Hosted `--cap` remains required for hosted runs.
+- Fix strict type-check failures in CLI model commands and installation token
+  resolution found before release; behavior is unchanged.
 
-## Unreleased — Preserve operation identity across preparation
+### Preserve operation identity across preparation
 
 - Repeated source import now resumes the associated Function instead of creating
   another one. Check authoritative workspace/draft revision before updates and

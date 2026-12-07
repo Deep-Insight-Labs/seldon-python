@@ -43,12 +43,12 @@ def parser() -> argparse.ArgumentParser:
     register = model_commands.add_parser("register")
     register.add_argument("--config", required=True, help="Model metadata JSON; no inline key")
     register.add_argument("--api-key-env", default="SELDON_MODEL_API_KEY")
-    for action in ("test", "enable", "disable", "revoke"):
-        model_action = model_commands.add_parser(action)
+    for model_command in ("test", "enable", "disable", "revoke"):
+        model_action = model_commands.add_parser(model_command)
         model_action.add_argument("model", help="Immutable offering revision UUID")
-        if action == "test":
+        if model_command == "test":
             model_action.add_argument("--wait", action="store_true")
-        if action == "revoke":
+        if model_command == "revoke":
             model_action.add_argument("--yes", action="store_true")
     source = commands.add_parser(
         "import", help="Validate an explicit source file; import with a login"

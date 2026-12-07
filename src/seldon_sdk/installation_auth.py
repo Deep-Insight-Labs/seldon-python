@@ -54,6 +54,7 @@ class InstallationLogin:
         environment = os.environ.get(self.token_env)
         if environment and self.token_file:
             raise SeldonConfigError("installation_token_sources_conflict")
+        token: str | None
         if self.token_file:
             token = self._file_token()
         else:
