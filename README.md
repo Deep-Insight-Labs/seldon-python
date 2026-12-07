@@ -7,7 +7,7 @@ Function decorator is optional. This is a separate project from SeldonIO.
 ## Install
 
 ```sh
-python -m pip install 'seldon-sdk[login]==0.1.0.dev1'
+python -m pip install 'seldon-sdk[login]==0.1.0.dev2'
 ```
 
 Python 3.10+ is supported. Core dependencies are httpx and Pydantic 2.11+.
@@ -17,9 +17,9 @@ latest Pydantic; earlier 2.x versions change generated contract digests.
 Secret Service backends are accepted. A login without an available secure backend
 is memory-only; its result explicitly reports `persisted: false`.
 
-SDK preview [`0.1.0.dev1`](https://pypi.org/project/seldon-sdk/0.1.0.dev1/) is
-published on PyPI after the matching hosted-server deployment. The earlier
-`0.1.0.dev0` preview remains available. Live WorkOS device
+SDK preview [`0.1.0.dev2`](https://pypi.org/project/seldon-sdk/0.1.0.dev2/) is
+published on PyPI and adds private-installation authentication and model
+administration. Earlier `0.1.0.dev1` and `0.1.0.dev0` previews remain available. Live WorkOS device
 login, macOS Keychain storage, token rotation and session logout were exercised
 before package release.
 Server SDK capabilities are independently feature flagged. The optional runtime
@@ -69,7 +69,7 @@ profiles. No client secret is needed.
 
 The source checkout also supports the private platform's single-operator
 installation tokens. This is separate from the public compiler's local model
-credentials, and is not included in the published `0.1.0.dev1` package above.
+credentials, and is included from `0.1.0.dev2`.
 Select the customer origin and authentication mode explicitly:
 
 ```sh
@@ -330,8 +330,8 @@ the returned immutable revision before the same owner confirmation as `--revisio
 The approved public repository is `Deep-Insight-Labs/seldon-python`. Releases use
 `.github/workflows/release.yml` and the existing Python/Pydantic CI matrix. A
 `v<version>` tag must exactly match `pyproject.toml`; a branch dispatch builds and
-checks artifacts only. Preview `0.1.0.dev1` is published on PyPI;
-[release CI](https://github.com/Deep-Insight-Labs/seldon-python/actions/runs/45559766815)
+checks artifacts only. Preview `0.1.0.dev2` is published on PyPI;
+[release CI](https://github.com/Deep-Insight-Labs/seldon-python/actions/runs/47759755140)
 passed TestPyPI installation before uploading the original distributions to PyPI.
 
 Both registries are configured for trusted publishing. For a new publisher
