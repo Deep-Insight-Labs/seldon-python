@@ -410,7 +410,15 @@ def main(
             return code
         return 0
     except SeldonError as exc:
-        print("seldon: " + exc.code, file=sys.stderr)
+        # Only local file errors print their param: it is the operator's own path.
+        located = exc.code == "invalid_lockfile" and exc.param
+        print("seldon: " + exc.code + (f" ({exc.param})" if located else ""), file=sys.stderr)
+        if args.command == "sync" and exc.code == "login_required":
+            # AC-R6b.5: sync never falls back to API or management keys.
+            print(
+                "seldon: run seldon login, or use seldon export with the dashboard Import tab",
+                file=sys.stderr,
+            )
         return 2
     except (OSError, ValueError, KeyError, StopIteration):
         print("seldon: invalid_input_or_service_response", file=sys.stderr)
