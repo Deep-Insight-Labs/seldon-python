@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `seldon sync` without a login session now explains the two supported paths:
+  run `seldon login`, or use `seldon export` with the dashboard Import tab. It
+  still sends no request and never uses `SELDON_API_KEY` or a management key.
+- `invalid_lockfile` carries the lockfile path in `param`, and the CLI prints it.
+- Release tags must be on `main`: the release workflow refuses a tag whose commit
+  `main` does not contain.
+- Tests now cover `seldon sync` ordering, exit codes and lock writes, the
+  reference-host key rule, ten previously untested contract error codes and stub
+  `side_effect`.
+
 ## 0.1.0.dev2 — Authenticate against a private installation (2026-12-07)
 
 - Add explicit installation authentication alongside hosted WorkOS login. Read
