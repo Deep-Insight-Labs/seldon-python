@@ -63,7 +63,7 @@ def read(path: str | Path) -> dict[str, Any]:
                 raise ValueError
         return cast(dict[str, Any], value)
     except Exception:
-        raise SeldonConfigError("invalid_lockfile") from None
+        raise SeldonConfigError("invalid_lockfile", param=str(path)) from None
 
 
 def set_entry(path: str | Path, key: str, entry: dict[str, Any]) -> None:
