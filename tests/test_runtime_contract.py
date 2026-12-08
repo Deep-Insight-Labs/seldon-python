@@ -371,3 +371,46 @@ def test_drift_raise_preserves_contract_error_metadata_without_fallback():
     assert caught.value.param == "X-Seldon-Contract-Digest"
     assert caught.value.correlation_id == "correlation"
     assert len(sent) == len(hooks) == 1
+
+
+def _drift_then_reference(sent):
+    def handler(request):
+        sent.append(request)
+        if len(sent) == 1:
+            return httpx.Response(409, json={"error": "contract_digest_mismatch"})
+        return reply('{"label":"reference"}')
+
+    return handler
+
+
+def test_seldon_key_is_never_sent_to_a_different_reference_host():
+    # SDK plan AC-RT3.5: a reference host other than base_url needs its own key;
+    # the Seldon API key must not leave for a third-party host.
+    sent = []
+    with httpx.Client(transport=httpx.MockTransport(_drift_then_reference(sent))) as client:
+        fn = declaration(client, lambda _: None, reference_base_url="https://reference.example/v1")
+        with pytest.raises(SeldonConfigError) as caught:
+            fn("input")
+    assert caught.value.code == "reference_api_key_required"
+    assert len(sent) == 1 and sent[0].url.host != "reference.example"
+    assert all("private-key" not in r.headers.get("authorization", "") for r in sent[1:])
+
+
+def test_reference_host_uses_its_own_key_and_same_host_reuses_the_seldon_key():
+    sent = []
+    with httpx.Client(transport=httpx.MockTransport(_drift_then_reference(sent))) as client:
+        fn = declaration(
+            client,
+            lambda _: None,
+            reference_base_url="https://reference.example/v1",
+            reference_api_key="reference-key",
+        )
+        result, info = fn.call_with_info("input")
+    assert result.label == "reference" and info.path == "reference"
+    assert sent[1].url.host == "reference.example"
+    assert sent[1].headers["authorization"] == "Bearer reference-key"
+    same = []
+    with httpx.Client(transport=httpx.MockTransport(_drift_then_reference(same))) as client:
+        declaration(client, lambda _: None)("input")
+    assert same[1].url.host == same[0].url.host
+    assert same[1].headers["authorization"] == "Bearer private-key"
