@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0.dev3 — Clearer sync guidance and lockfile errors (2026-12-09)
 
 - `seldon sync` without a login session now explains the two supported paths:
   run `seldon login`, or use `seldon export` with the dashboard Import tab. It
