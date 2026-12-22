@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import runpy
 import subprocess
 from pathlib import Path
@@ -61,11 +62,17 @@ def test_invalid_contract_vectors_fail_at_the_local_declaration_boundary():
 
 
 def test_public_repository_contains_no_private_content_markers():
+    # Markers are stored only as digests so the denylist does not publish them.
+    # Matching on lowercase alphanumeric token runs also catches case, hyphen,
+    # underscore and path-separator variants of each marker.
     root = Path(__file__).resolve().parents[1]
-    denylist = root / "tests/public_content_denylist.txt"
-    markers = [
-        line for line in denylist.read_text().splitlines() if line and not line.startswith("#")
-    ]
+    denylist = root / "tests/public_content_denylist.sha256"
+    markers: dict[int, set[str]] = {}
+    for line in denylist.read_text().splitlines():
+        if line and not line.startswith("#"):
+            count, value = line.split()
+            markers.setdefault(int(count), set()).add(value)
+    assert markers
     files = (
         subprocess.check_output(
             ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=root
@@ -77,6 +84,10 @@ def test_public_repository_contains_no_private_content_markers():
         path = root / name
         if not name or path == denylist or not path.is_file():
             continue
-        content = path.read_bytes().lower()
-        for marker in markers:
-            assert marker.encode().lower() not in content, f"private content marker found in {name}"
+        tokens = re.findall(rb"[a-z0-9]+", path.read_bytes().lower())
+        for count, digests in markers.items():
+            for start in range(len(tokens) - count + 1):
+                window = b" ".join(tokens[start : start + count])
+                assert hashlib.sha256(window).hexdigest() not in digests, (
+                    f"private content marker found in {name}"
+                )
