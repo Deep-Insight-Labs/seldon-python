@@ -8,3 +8,5 @@ build/
 .seldon/
 .env*
 .mypy_cache/
+*.pem
+*.key
