@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Workflows reference every third-party action by full commit SHA, with the
+  version as a trailing comment, instead of a movable tag or branch such as `@v4`
+  or `@release/v1`. A moved or compromised tag can no longer change the code that
+  runs in CI or publishes to PyPI. `.github/dependabot.yml` opens one grouped
+  monthly pull request to update the pins.
 - The private-content denylist test stored its markers in plain text, so the file
   meant to keep internal identifiers out of this public repository published them.
   `tests/public_content_denylist.sha256` now holds only sha256 digests of each
