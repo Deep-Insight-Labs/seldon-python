@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- The private-content denylist test stored its markers in plain text, so the file
+  meant to keep internal identifiers out of this public repository published them.
+  `tests/public_content_denylist.sha256` now holds only sha256 digests of each
+  marker's lowercase alphanumeric tokens, which also catches case, hyphen and path
+  variants. The test now also rejects the server repository's package path.
+- `conformance/SOURCE` names its origin without the server repository's layout.
+- The internal development work log moved out of this repository; `CHANGELOG.md`
+  records released behavior.
+- `.gitignore` also excludes `*.pem` and `*.key` files.
+- Package behavior is unchanged.
+
 ## 0.1.0.dev3 — Clearer sync guidance and lockfile errors (2026-12-09)
 
 - `seldon sync` without a login session now explains the two supported paths:

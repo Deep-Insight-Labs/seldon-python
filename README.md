@@ -309,7 +309,7 @@ store seam and local execution through `Runner.load`. `scripts/verify_wheel.py`
 creates a fresh environment and tests the installed console script from an unrelated
 working directory. Cross-repository real-route/persistence tests live with the
 server. No passing SDK unit test establishes production activation or provider
-qualification. See `WORK_LOG.md` for actual evidence and outstanding acceptance.
+qualification.
 
 For integrate-first adoption, inspect `seldon reference-readiness FUNCTION_UUID`
 then explicitly confirm `seldon serve-reference FUNCTION_UUID`. Readiness is scoped

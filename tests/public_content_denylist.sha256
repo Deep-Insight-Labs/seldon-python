@@ -1,0 +1,9 @@
+# sha256 of private markers that must never appear in this public repository.
+# Each line is: <token count> <sha256 of the lowercase alphanumeric tokens joined by one space>.
+# Add a marker with:
+#   python -c "import hashlib,re,sys; t=re.findall('[a-z0-9]+', sys.argv[1].lower()); print(len(t), hashlib.sha256(' '.join(t).encode()).hexdigest())" 'MARKER'
+3 6fed0d80d0b971e0934fabb32b3b8bfa27f776197664d44334e1d95257efc297
+2 3fe1d118df8afc715b696581e4c39fdf4474e9145231818a808f47ccd8f7c724
+3 8ffb8d587a4de7665344312f8fcf6db1b5293aa005a555f465efbbe24a95f334
+5 d95aabaf318a4b4a4c46d92f43a95f241dc1dd31a9716a9022e3d5f9a4b62e8d
+2 122b5f91df910881c25b1507dd9760fb52455d6e60d08c3bbbaa5d8fd8c704ac
