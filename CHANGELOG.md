@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+## 0.1.0.dev4 — 2026-12-23
+- Live `seldon login` against the hosted service was exercised with the built-in
+  client before release: device approval, keychain persistence and an authenticated
+  management call through the router.
 - Set the built-in hosted CLI client to the published "Seldon CLI" WorkOS application
   (`client_01MAH50R5KCF4S096WQDWYM7NZ`), so `seldon login` works against the hosted
   service without configuration.
