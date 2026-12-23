@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Pull requests run a DCO check: every commit needs a `Signed-off-by` trailer
+  matching its author (`git commit -s`), as `CONTRIBUTING.md` asks.
 
 - The private-content denylist test stored its markers in plain text, so the file
   meant to keep internal identifiers out of this public repository published them.
