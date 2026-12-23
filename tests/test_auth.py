@@ -152,3 +152,10 @@ def test_hosted_origin_uses_published_cli_client_by_default(tmp_path, monkeypatc
     # An explicit environment value still overrides the default.
     monkeypatch.setenv("SELDON_WORKOS_CLIENT_ID", "client_override")
     assert Login(store=Store(), config_dir=tmp_path).client_id == "client_override"
+
+
+def test_published_hosted_cli_client_is_built_in(tmp_path, monkeypatch):
+    monkeypatch.delenv("SELDON_WORKOS_CLIENT_ID", raising=False)
+    assert Login(store=Store(), config_dir=tmp_path).client_id == (
+        "client_01MAH50R5KCF4S096WQDWYM7NZ"
+    )

@@ -22,8 +22,8 @@ DEFAULT_BASE_URL = "https://api.seldon-ai.com"
 # Public identifier of the hosted service's dedicated CLI application in WorkOS. It is
 # not a secret: the CLI is a public client using the device flow, with no client
 # secret. It is used only for the hosted origin; other origins must configure their
-# own client. None until the hosted CLI application is published.
-HOSTED_CLI_CLIENT_ID: str | None = None
+# own client.
+HOSTED_CLI_CLIENT_ID: str | None = "client_01MAH50R5KCF4S096WQDWYM7NZ"
 
 
 def base_url(value: str) -> str:
