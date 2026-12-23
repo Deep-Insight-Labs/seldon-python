@@ -17,7 +17,11 @@
   - it drops per-release history;
   - the stale link to runtime `0.1.1.dev0` and the statement that this branch publishes
     no package are removed;
-  - it says how to obtain the CLI login client identifier.
+  - it explains the CLI login and the built-in hosted client identifier.
+- `seldon login` uses a built-in public client identifier for the hosted origin, so it
+  needs no configuration. The identifier belongs to a dedicated CLI application that
+  only uses the device flow. It is not a secret, because the CLI has no client secret.
+  `SELDON_WORKOS_CLIENT_ID` still overrides it. Other origins never inherit it.
 - Move management details to `docs/management.md`, installation-token and custom-model
   usage to `docs/private-installations.md`, and release steps to `docs/releasing.md`.
 - Add `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue templates and a

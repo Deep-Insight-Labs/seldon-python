@@ -123,10 +123,11 @@ No command deploys code. Optimization never publishes or activates anything by
 itself, and authorization is never inferred from an earlier success. Test your
 application against a published revision before activating it.
 
-CLI login is in preview. It needs the CLI's public client identifier in
-`SELDON_WORKOS_CLIENT_ID`; until it is published here, request it through
-[seldon-ai.com/contact](https://seldon-ai.com/contact). The dashboard offers the same
-workflow without it.
+`seldon login` needs no configuration for the hosted service. It uses the device flow:
+the terminal shows a code, and you confirm the same code on a "Seldon CLI" page in your
+browser. Approve only a code you requested yourself. To use a different identity
+provider client, set `SELDON_WORKOS_CLIENT_ID`; other origins always need their own
+client.
 
 [Managing Functions](docs/management.md) covers sessions, the local association file,
 retries, evaluation evidence and serving the original request before optimizing.
