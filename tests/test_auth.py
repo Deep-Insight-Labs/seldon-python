@@ -137,3 +137,18 @@ def test_rotated_token_survives_api_outage(tmp_path):
     with pytest.raises(SeldonAuthError, match="session_verification_unavailable"):
         login.access_token()
     assert store.get(login.key) == "replacement"
+
+
+def test_hosted_origin_uses_published_cli_client_by_default(tmp_path, monkeypatch):
+    import seldon_sdk.auth as auth
+
+    monkeypatch.delenv("SELDON_WORKOS_CLIENT_ID", raising=False)
+    monkeypatch.setattr(auth, "HOSTED_CLI_CLIENT_ID", "client_hosted_cli")
+    hosted = Login(store=Store(), config_dir=tmp_path)
+    assert hosted.client_id == "client_hosted_cli"
+    # Another origin never inherits the hosted client.
+    other = Login("https://a.test", store=Store(), config_dir=tmp_path)
+    assert other.client_id is None
+    # An explicit environment value still overrides the default.
+    monkeypatch.setenv("SELDON_WORKOS_CLIENT_ID", "client_override")
+    assert Login(store=Store(), config_dir=tmp_path).client_id == "client_override"

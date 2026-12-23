@@ -19,6 +19,11 @@ from .files import atomic_json, read_json
 
 WORKOS = "https://api.workos.com"
 DEFAULT_BASE_URL = "https://api.seldon-ai.com"
+# Public identifier of the hosted service's dedicated CLI application in WorkOS. It is
+# not a secret: the CLI is a public client using the device flow, with no client
+# secret. It is used only for the hosted origin; other origins must configure their
+# own client. None until the hosted CLI application is published.
+HOSTED_CLI_CLIENT_ID: str | None = None
 
 
 def base_url(value: str) -> str:
@@ -122,6 +127,8 @@ class Login:
                 and profile_data.get("profile") == profile
             ):
                 self.client_id = profile_data.get("client_id")
+        if not self.client_id and self.origin == DEFAULT_BASE_URL:
+            self.client_id = HOSTED_CLI_CLIENT_ID
         self.http = http or httpx.Client(timeout=30, follow_redirects=False)
         self.sleep, self.clock = sleep, clock
         self._access: str | None = None
