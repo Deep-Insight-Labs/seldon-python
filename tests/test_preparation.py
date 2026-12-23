@@ -22,7 +22,8 @@ def test_export_lock_offline_check(tmp_path, monkeypatch, capsys):
     output = tmp_path / "export.json"
     assert main(["export", name, "--out", str(output)]) == 0
     assert len(json.loads(output.read_text())) == 1
-    assert main(["check", name]) == 1
+    # --offline: a developer keychain login must not turn this into a server call.
+    assert main(["check", name, "--offline"]) == 1
     assert (
         main(
             [
@@ -36,7 +37,7 @@ def test_export_lock_offline_check(tmp_path, monkeypatch, capsys):
         )
         == 0
     )
-    assert main(["check", name]) == 0
+    assert main(["check", name, "--offline"]) == 0
     assert "Classify" not in capsys.readouterr().out
     before = (tmp_path / "seldon.lock.json").read_bytes()
     assert main(["lock", "set", "example:classify", "bad", "--module", name]) == 2
