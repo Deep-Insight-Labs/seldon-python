@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Set the built-in hosted CLI client to the published "Seldon CLI" WorkOS application
+  (`client_01MAH50R5KCF4S096WQDWYM7NZ`), so `seldon login` works against the hosted
+  service without configuration.
 - The DCO check exempts bot accounts such as Dependabot, which sign off with a
   different email from their commit email.
 - Pull requests run a DCO check: every commit needs a `Signed-off-by` trailer
