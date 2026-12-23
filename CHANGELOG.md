@@ -10,6 +10,18 @@
 - `conformance/SOURCE` names its origin without the server repository's layout.
 - The internal development work log moved out of this repository; `CHANGELOG.md`
   records released behavior.
+- Rewrite the README for new users:
+  - it explains what the SDK is for and how it relates to the hosted service and the
+    open-source compiler;
+  - it starts with account setup and a typed Function call;
+  - it drops per-release history;
+  - the stale link to runtime `0.1.1.dev0` and the statement that this branch publishes
+    no package are removed;
+  - it says how to obtain the CLI login client identifier.
+- Move management details to `docs/management.md`, installation-token and custom-model
+  usage to `docs/private-installations.md`, and release steps to `docs/releasing.md`.
+- Add `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue templates and a
+  pull request template. Package behavior is unchanged.
 - `.gitignore` also excludes `*.pem` and `*.key` files.
 - Package behavior is unchanged.
 

@@ -1,0 +1,39 @@
+name: Bug report
+description: Something doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic data only. Don't paste API keys, session tokens, real prompts or customer data.
+        Report security issues privately as described in SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command or code you ran, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output
+      description: The error output, including any error code and correlation_id.
+      render: text
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: A minimal synthetic declaration, source file or command sequence that shows the problem.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `seldon --version`, Python version and OS.
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Service
+      description: Hosted Seldon or a private installation, and the command group involved.
