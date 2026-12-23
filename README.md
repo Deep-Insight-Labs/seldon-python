@@ -146,8 +146,8 @@ seldon sync your_package.operations --json
   have filesystem side effects.
 - `lock` records which Function each declaration belongs to in `seldon.lock.json`.
   Commit that file. It holds IDs and digests, never prompt text.
-- `check` reports which fields changed since the lockfile was written, without network
-  access. For template sources,
+- `check` reports which fields changed since the lockfile was written. When you are
+  logged in it also compares with the server; `--offline` skips that. For template sources,
   `check --function FUNCTION_UUID --template-file prompt.txt --syntax python_format`
   compares segment digests without uploading text.
 - `sync` uploads changed declarations, where your workspace enables it.
